@@ -30,6 +30,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #ctl button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
 #ctl button:hover{background:#ffffff1f}
 #ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#share{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));height:44px;padding:0 20px 2px 16px;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  border:1px solid #ffb9bf66;border-radius:99px;background:#3a0019b3;color:inherit;font:italic 600 20px/1.2 var(--serif);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s,background .2s}
+#share.on{opacity:1;visibility:visible}#share:hover{background:#6b0633}
+#share svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#share svg{flex:none}#share span{overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+@media (max-width:480px){#share{left:max(12px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 124px);font-size:18px}}
 button:focus-visible{outline:2px solid #ffb9bf;outline-offset:-3px}
 .off .a,.b{display:none}.off .b{display:inline}
 @media (prefers-reduced-motion:reduce){#load svg{animation:none}}
@@ -46,6 +52,7 @@ button:focus-visible{outline:2px solid #ffb9bf;outline-offset:-3px}
   <button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path class="a" d="M8 5v14M16 5v14"/><path class="b" d="M7 4l13 8-13 8z"/></svg></button>
   <button id="mute" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="a" d="M16.500 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="b" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
 </div>
+<button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span aria-live="polite"></span></button>
 <audio id="song" loop preload="auto"></audio>
 
 <script src="words.js"></script>
@@ -360,13 +367,13 @@ function frame(now){
 /* ── управление ── */
 // Браузер может запретить звук до первого касания — тогда включаем музыку по нему
 let blocked = false;
-const setBlocked = b => { blocked = b; $('sound').classList.toggle('on',b); $('mute').classList.toggle('off',b||song.muted); };
+const setBlocked = b => { blocked = b; $('sound').classList.toggle('on',b);  };
 const startSong = () => song.play().then(()=>setBlocked(false),e=>{ if(e.name==='NotAllowedError') setBlocked(true); else console.warn('Музыка не запустилась:',e.message); });
 addEventListener('click',e => {
   if(!blocked) return;
   setBlocked(false);
   if(playing) startSong();
-  if(!e.target.closest('#pause')) e.stopPropagation();
+  if(!e.target.closest('#pause,#share')) e.stopPropagation();
 },true);
 addEventListener('keydown',e => { if(blocked&&playing&&e.key!=='Tab'&&e.key!=='Escape') startSong(); });
 $('pause').onclick = () => {
@@ -374,6 +381,27 @@ $('pause').onclick = () => {
   $('pause').classList.toggle('off',!playing);
   $('pause').setAttribute('aria-label',playing?'Пауза':'Продолжить');
   playing ? startSong() : song.pause();
+};
+// Поделиться: на телефоне — системное меню, на компьютере — копируем ссылку
+const SHARE = {ru:['Поделиться','Ссылка скопирована'],en:['Share','Link copied'],es:['Compartir','Enlace copiado'],fr:['Partager','Lien copié'],it:['Condividi','Link copiato'],
+  de:['Teilen','Link kopiert'],pt:['Compartilhar','Link copiado'],kk:['Бөлісу','Сілтеме көшірілді'],uz:['Ulashish','Havola nusxalandi'],ky:['Бөлүшүү','Шилтеме көчүрүлдү'],
+  tt:['Уртаклашу','Сылтама күчерелде'],tr:['Paylaş','Bağlantı kopyalandı'],az:['Paylaş','Link kopyalandı'],hy:['Կիսվել','Հղումը պատճենվեց'],ka:['გაზიარება','ბმული დაკოპირდა'],
+  tg:['Мубодила','Пайванд нусха шуд'],fa:['هم‌رسانی','پیوند کپی شد'],ar:['مشاركة','تم نسخ الرابط'],he:['שיתוף','הקישור הועתק'],hi:['शेयर करें','लिंक कॉपी हो गया'],
+  ja:['共有','リンクをコピーしました'],zh:['分享','链接已复制'],ko:['공유','링크 복사됨'],th:['แชร์','คัดลอกลิงก์แล้ว'],vi:['Chia sẻ','Đã sao chép liên kết'],el:['Κοινοποίηση','Ο σύνδεσμος αντιγράφηκε'],
+  uk:['Поділитися','Посилання скопійовано'],be:['Падзяліцца','Спасылка скапіявана'],pl:['Udostępnij','Link skopiowany'],cs:['Sdílet','Odkaz zkopírován'],sr:['Podeli','Link je kopiran'],
+  ro:['Distribuie','Link copiat'],hu:['Megosztás','Link másolva'],sv:['Dela','Länken kopierad'],nl:['Delen','Link gekopieerd'],sw:['Shiriki','Kiungo kimenakiliwa']}[lang]||['Share','Link copied'];
+const shareLabel = $('share').querySelector('span');
+shareLabel.textContent = SHARE[0];
+let shareTimer;
+$('share').onclick = async () => {
+  const url = location.protocol==='file:' ? 'https://malikn95.github.io/love/' : location.origin+location.pathname;
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+    try { await navigator.share({title:document.title,text:WORDS[0][0]+' ❤',url}); return; }
+    catch(e){ if(e.name==='AbortError') return; }   // закрыли меню — ничего не делаем
+  }
+  try { await navigator.clipboard.writeText(url); } catch(e){ prompt(SHARE[0],url); return; }
+  shareLabel.textContent = SHARE[1]; clearTimeout(shareTimer);
+  shareTimer = setTimeout(()=>shareLabel.textContent = SHARE[0],2200);
 };
 $('mute').onclick = () => {
   song.muted = !song.muted;
@@ -400,7 +428,7 @@ const loadFont = async () => {
 };
 Promise.race([loadFont().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{ 
   build();
-  $('load').classList.add('gone'); $('ctl').classList.add('on');
+  $('load').classList.add('gone'); $('ctl').classList.add('on'); $('share').classList.add('on');
   last = performance.now(); go('assemble'); requestAnimationFrame(frame);
   startSong();
 });
