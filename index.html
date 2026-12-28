@@ -380,7 +380,11 @@ $('mute').onclick = () => {
   $('mute').classList.toggle('off',song.muted);
   $('mute').setAttribute('aria-label',song.muted?'Включить звук':'Звук');
 };
-canvas.onclick = e => next(e.clientX<W/3?-1:1);
+let touched = false;                        // первое касание только включает музыку
+canvas.onclick = e => {
+  if(!touched&&phase==='assemble'){ touched = true; if(playing) startSong(); return; }
+  touched = true; next(e.clientX<W/3?-1:1);
+};
 addEventListener('keydown',e => {
   if(e.key==='ArrowRight') next(1);
   else if(e.key==='ArrowLeft') next(-1);
